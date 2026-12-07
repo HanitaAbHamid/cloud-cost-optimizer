@@ -27,7 +27,7 @@ stages:
         pytest
       displayName: 'Run Pytest Unit Tests'
 
-- task: AzureCLI@2
+    - task: AzureCLI@2
       displayName: 'Build and Push Docker Image to ACR'
       inputs:
         azureSubscription: '$(azureSubscription)'
