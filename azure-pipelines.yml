@@ -1,0 +1,50 @@
+trigger:
+- main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  azureSubscription: 'azure-cost-optimizer-conn'
+  acrName: 'cloudcostoptimizerhanita'
+  acrLoginServer: 'cloudcostoptimizerhanita.azurecr.io'
+  imageName: 'cloud-cost-optimizer'
+  webAppName: 'cloud-cost-optimizer-hanita'
+
+stages:
+- stage: TestAndBuild
+  displayName: 'Test, Build & Push Image'
+  jobs:
+  - job: BuildAndPush
+    steps:
+    - task: UsePythonVersion@0
+      inputs:
+        versionSpec: '3.12'
+      displayName: 'Use Python 3.12'
+
+    - script: |
+        pip install -r requirements.txt
+        pytest
+      displayName: 'Run Pytest Unit Tests'
+
+    - task: AzureCLI@2
+      displayName: 'Build and Push Docker Image to ACR'
+      inputs:
+        azureSubscription: '$(azureSubscription)'
+        scriptType: 'bash'
+        scriptLocation: 'inlineScript'
+        inlineScript: |
+          az acr build --registry $(acrName) --image $(imageName):latest --image $(imageName):$(Build.BuildId) .
+
+- stage: Deploy
+  displayName: 'Deploy to Azure Web App'
+  dependsOn: TestAndBuild
+  jobs:
+  - job: DeployWebApp
+    steps:
+    - task: AzureWebAppContainer@1
+      displayName: 'Deploy Container to App Service'
+      inputs:
+        azureSubscription: '$(azureSubscription)'
+        appName: '$(webAppName)'
+        containers: '$(acrLoginServer)/$(imageName):$(Build.BuildId)'
