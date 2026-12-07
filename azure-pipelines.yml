@@ -34,6 +34,7 @@ stages:
         scriptType: 'bash'
         scriptLocation: 'inlineScript'
         inlineScript: |
+          set -e
           TOKEN=$(az acr login --name $(acrName) --expose-token --output tsv --query accessToken)
           echo $TOKEN | docker login $(acrLoginServer) --username 00000000-0000-0000-0000-000000000000 --password-stdin
           docker build -t $(acrLoginServer)/$(imageName):latest -t $(acrLoginServer)/$(imageName):$(Build.BuildId) .
