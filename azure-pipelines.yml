@@ -27,14 +27,18 @@ stages:
         pytest
       displayName: 'Run Pytest Unit Tests'
 
-    - task: AzureCLI@2
+- task: AzureCLI@2
       displayName: 'Build and Push Docker Image to ACR'
       inputs:
         azureSubscription: '$(azureSubscription)'
         scriptType: 'bash'
         scriptLocation: 'inlineScript'
         inlineScript: |
-          az acr build --registry $(acrName) --image $(imageName):latest --image $(imageName):$(Build.BuildId) .
+          TOKEN=$(az acr login --name $(acrName) --expose-token --output tsv --query accessToken)
+          echo $TOKEN | docker login $(acrLoginServer) --username 00000000-0000-0000-0000-000000000000 --password-stdin
+          docker build -t $(acrLoginServer)/$(imageName):latest -t $(acrLoginServer)/$(imageName):$(Build.BuildId) .
+          docker push $(acrLoginServer)/$(imageName):latest
+          docker push $(acrLoginServer)/$(imageName):$(Build.BuildId)
 
 - stage: Deploy
   displayName: 'Deploy to Azure Web App'
